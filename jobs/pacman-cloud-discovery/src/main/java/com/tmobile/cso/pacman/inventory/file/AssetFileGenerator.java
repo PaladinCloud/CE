@@ -100,12 +100,12 @@ public class AssetFileGenerator {
             try {
                 tempCredentials = credProvider.getCredentials(accountId, roleName);
                 log.info("updating account status of aws account- {} to online.", accountId);
-                rdsdbManager.executeUpdate("UPDATE cf_Accounts SET accountStatus='configured' WHERE accountId=?", Collections.singletonList(accountId));
+                updateAccountStatus(accountId, "configured");
             } catch (Exception e) {
                 log.error("{\"errcode\":\"NO_CRED\" , \"account\":\"" + accountId + "\", \"Message\":\"Error getting credentials for account " + accountId + "\" , \"cause\":\"" + e.getMessage() + "\"}");
                 ErrorManageUtil.uploadError(accountId, "all", "all", e.getMessage());
 
-                rdsdbManager.executeUpdate("UPDATE cf_Accounts set accountStatus='offline' WHERE accountId=?", Collections.singletonList(accountId));
+                updateAccountStatus(accountId, "offline");
                 log.error("Error updating account status of aws account - {} to offline", accountId);
                 continue;
             }
@@ -1251,6 +1251,27 @@ public class AssetFileGenerator {
         } catch (IOException e) {
             log.error(ERROR_PREFIX + "Exception occurred while writing data to file" + ENDING_QUOTES, e);
             System.exit(1);
+        }
+    }
+
+    /**
+     * Updates the status of a single account in cf_Accounts.
+     *
+     * This status update is a best-effort bookkeeping step and must never abort
+     * the whole discovery run. A transient database failure (e.g. RDS
+     * "Too many connections") is logged and swallowed so that discovery of the
+     * remaining accounts continues.
+     *
+     * @param accountId the account id to update
+     * @param status    the status value to set (e.g. "configured" or "offline")
+     */
+    private void updateAccountStatus(String accountId, String status) {
+        try {
+            rdsdbManager.executeUpdate("UPDATE cf_Accounts SET accountStatus=? WHERE accountId=?",
+                    Arrays.asList(status, accountId));
+        } catch (Exception e) {
+            log.error("Failed updating account status of aws account - {} to {}. Continuing discovery. cause: {}",
+                    accountId, status, e.getMessage());
         }
     }
 
