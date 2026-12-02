@@ -33,8 +33,8 @@ public class WebAppInventoryCollector implements Collector {
         List<WebAppVH> webAppList = new ArrayList<>();
         Azure azure = azureCredentialProvider.getClient(subscription.getTenant(), subscription.getSubscriptionId());
         PagedList<WebApp> webApps = azure.webApps().list();
-        WebAppVH webAppVH = new WebAppVH();
         for (WebApp webApp : webApps) {
+            WebAppVH webAppVH = new WebAppVH();
             try {
                 webAppVH.setRemoteDebuggingEnabled(webApp.remoteDebuggingEnabled());
                 webAppVH.setHostNames(webApp.hostNames());
@@ -50,7 +50,14 @@ public class WebAppInventoryCollector implements Collector {
                 if (webApp.minTlsVersion() != null) {
                     webAppVH.setMinTlsVersion(webApp.minTlsVersion().toString());
                 }
-                webAppVH.setAuthEnabled(webApp.getAuthenticationConfig().inner().enabled());
+                // authsettings/list needs Microsoft.Web/sites/config/list/action, which Reader does not
+                // grant. Keep the web app and leave authEnabled unknown (null) when it is denied.
+                try {
+                    webAppVH.setAuthEnabled(webApp.getAuthenticationConfig().inner().enabled());
+                } catch (Exception authEx) {
+                    log.warn("Unable to read authentication settings for web app {}: {}", webApp.id(), authEx.getMessage());
+                    webAppVH.setAuthEnabled(null);
+                }
                 webAppVH.setId(webApp.id());
                 webAppVH.setHttpsOnly(webApp.httpsOnly());
                 webAppVH.setClientCertEnabled(webApp.clientCertEnabled());

@@ -19,7 +19,7 @@ public class WebAppVH extends AzureVH {
     private String systemAssignedManagedServiceIdentityPrincipalId;
 
     private Map<String, String> tags;
-    private boolean authEnabled;
+    private Boolean authEnabled;
     private Set<String> hostNames;
 
     public Map<String, String> getTags() {
@@ -54,11 +54,11 @@ public class WebAppVH extends AzureVH {
         this.httpsOnly = httpsOnly;
     }
 
-    public boolean isAuthEnabled() {
+    public Boolean getAuthEnabled() {
         return authEnabled;
     }
 
-    public void setAuthEnabled(boolean authEnabled) {
+    public void setAuthEnabled(Boolean authEnabled) {
         this.authEnabled = authEnabled;
     }
 
